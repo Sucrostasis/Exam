@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>班级成绩统计</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- SECTION: nav-frosted -->
+<header class="top">
+  <div class="top-in">
+    <span class="brand">班级成绩统计</span>
+    <select id="examSelect" class="select" aria-label="选择考试"></select>
+    <button class="btn" id="btnNewExam">新建</button>
+    <button class="btn" id="btnEditExam">编辑</button>
+    <button class="btn danger" id="btnDelExam">删除</button>
+    <span class="nav-right">
+      <button class="btn" id="btnExport">导出 CSV</button>
+    </span>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- SECTION: title-meta -->
+  <h1 class="exam" id="examTitle"></h1>
+  <p class="meta" id="examMeta"></p>
+  <div class="chips" id="chipsBox"></div>
+
+  <!-- SECTION: stats-six -->
+  <section class="block" style="border-top:0;margin-top:26px;padding-top:0">
+    <div class="stats" id="statsGrid"></div>
+    <p class="note" id="statsNote"></p>
+  </section>
+
+  <!-- SECTION: hist -->
+  <section class="block">
+    <div class="sec-head">
+      <h2>分数段直方图</h2>
+      <span class="spacer"></span>
+      <span class="seg" id="binSeg">
+        <button data-bin="10" class="on">10 分段</button>
+        <button data-bin="20">20 分段</button>
+      </span>
+    </div>
+    <div class="hist" id="histBox"></div>
+    <div class="hlabels" id="histLabels"></div>
+    <p class="note">点击柱形可按该分数段筛选榜单；再次点击取消。橙色描边为当前定位学生所在分数段。</p>
+  </section>
+
+  <!-- SECTION: donut -->
+  <section class="block">
+    <div class="sec-head"><h2>达标结构</h2></div>
+    <div class="donut-wrap">
+      <div class="donut-box" id="donutBox"></div>
+      <div class="legend" id="legendBox"></div>
+    </div>
+    <p class="note">优秀 ≥ 满分80%；及格 ≥ 满分60%；点击扇区或图例可筛选榜单。</p>
+  </section>
+
+  <!-- SECTION: stack-chart -->
+  <section class="block" id="stackSection">
+    <div class="sec-head"><h2>A / B 卷堆叠构成（总分从高到低）</h2></div>
+    <div class="chart-scroll" id="stackBox"></div>
+    <p class="note">下段为 A 卷、上段为 B 卷；灰色虚线为全班平均总分，红色虚线为及格线。点击柱形可在榜单中定位该学生，点击榜单行可反向定位柱形。</p>
+  </section>
+
+  <!-- SECTION: table -->
+  <section class="block">
+    <div class="sec-head"><h2>成绩榜单</h2></div>
+    <div class="toolbar">
+      <input class="search" id="searchInput" type="search" placeholder="搜索学号或姓名">
+      <button class="btn solid" id="btnAddStudent">添加学生</button>
+      <button class="btn line" id="btnUpload">上传表格</button>
+      <button class="btn" id="btnTemplate">下载模板</button>
+      <input type="file" id="fileInput" accept=".csv,.txt,.xlsx" hidden>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <p class="note" id="tableNote"></p>
+    <p class="note">点击表头可排序；点击行可定位图表。上传支持 CSV 与 Excel（.xlsx），按学号合并到当前考试；Excel 解析需联网加载组件，CSV 无需联网。列顺序：学号、姓名、各卷成绩。</p>
+  </section>
+
+  <footer>
+    数据仅保存在本浏览器本地（localStorage），不上传服务器；换浏览器或清除缓存会丢失，可用右上角「导出 CSV」备份。<br>
+    方差采用总体方差（除以 n）；未录入任何成绩的学生计为缺考、不参与统计与排名。内置初始数据仅含学号与成绩、不含姓名；如需姓名可通过编辑或上传表格自行补充。
+  </footer>
+</div>
+
+<!-- SECTION: modal-exam -->
+<div class="modal" id="examModal" hidden>
+  <div class="panel">
+    <h3 id="examModalTitle">新建考试</h3>
+    <div class="field"><label for="emName">考试名称</label><input id="emName" placeholder="如：九年级上册数学期末模拟考试"></div>
+    <div class="field"><label for="emSubject">科目</label><input id="emSubject" placeholder="如：数学"></div>
+    <div class="field"><label for="emMode">计分方式</label>
+      <select id="emMode">
+        <option value="2">两卷合计（A卷 + B卷）</option>
+        <option value="1">单一成绩</option>
+      </select>
+    </div>
+    <div class="field"><label for="emMaxA" id="emMaxALabel">A卷满分</label><input id="emMaxA" type="number" min="1" step="1" value="100"></div>
+    <div class="field" id="emMaxBField"><label for="emMaxB">B卷满分</label><input id="emMaxB" type="number" min="1" step="1" value="50"></div>
+    <div class="actions">
+      <button class="btn" id="emCancel">取消</button>
+      <button class="btn solid" id="emSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: modal-student -->
+<div class="modal" id="studentModal" hidden>
+  <div class="panel">
+    <h3 id="smTitle">添加学生</h3>
+    <div class="field"><label for="smSid">学号</label><input id="smSid" type="number" min="1" step="1" inputmode="numeric"></div>
+    <div class="field"><label for="smName">姓名（选填）</label><input id="smName" placeholder="可留空，仅用学号"></div>
+    <div id="smScores"></div>
+    <div class="actions">
+      <button class="btn" id="smCancel">取消</button>
+      <button class="btn solid" id="smSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
